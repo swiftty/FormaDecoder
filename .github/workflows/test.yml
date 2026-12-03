@@ -1,0 +1,31 @@
+name: checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v4
+        with:
+          path: .build
+          key: ${{ runner.os }}-swift-${{ hashFiles('Package.resolved') }}
+          restore-keys: |
+            ${{ runner.os }}-swift-
+      - name: Select Xcode
+        shell: bash
+        run: |
+          # renovate-xcodereleases: runs-on=xcode-27
+          sudo xcode-select --switch "/Applications/Xcode_27.2.app"
+      - name: Build
+        run: swift build -v
+      - name: Run tests
+        run: swift test -v
