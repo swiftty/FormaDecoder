@@ -1,0 +1,432 @@
+import SwiftSyntaxMacros
+import SwiftSyntaxMacrosTestSupport
+import SwiftSyntaxMacrosGenericTestSupport
+import Testing
+@testable import FormaDecoderMacroPlugin
+
+private let macros: [String: any Macro.Type] = [
+    "Decodable": DecodableMacro.self
+]
+
+// MARK: - Expansion
+
+@Test
+private func `single stored property`() {
+    assertMacroExpansion(
+        """
+        @Decodable
+        struct Foo {
+            let value: Int
+        }
+        """,
+        expandedSource: """
+            struct Foo {
+                let value: Int
+            }
+
+            extension Foo: Decodable {
+                init(
+                    from decoder: inout some Decoder & ~Escapable,
+                    context: inout DecodingContext
+                ) throws(DecodingError) {
+                    let __value = try decoder.decode(keyedBy: CodingKeys.self) { container throws(DecodingError) in
+                        try container.decode(
+                            with: &context,
+                            to: { (__p0: Int) in
+                                __p0
+                            },
+                            (
+                                (.value, .decode(Int.self)),
+                            ),
+                        )
+                    }
+                    self.value = __value
+                }
+
+                private enum CodingKeys: String, CodingKey {
+                    case value
+                }
+            }
+            """,
+        macros: macros,
+    )
+}
+
+@Test
+private func `multiple stored properties`() {
+    assertMacroExpansion(
+        """
+        @Decodable
+        struct Foo {
+            let id: Int
+            let name: String
+        }
+        """,
+        expandedSource: """
+            struct Foo {
+                let id: Int
+                let name: String
+            }
+
+            extension Foo: Decodable {
+                init(
+                    from decoder: inout some Decoder & ~Escapable,
+                    context: inout DecodingContext
+                ) throws(DecodingError) {
+                    let __values = try decoder.decode(keyedBy: CodingKeys.self) { container throws(DecodingError) in
+                        try container.decode(
+                            with: &context,
+                            to: { (__p0: Int, __p1: String) in
+                                (__p0, __p1)
+                            },
+                            (
+                                (.id, .decode(Int.self)),
+                                (.name, .decode(String.self)),
+                            ),
+                        )
+                    }
+                    self.id = __values.0
+                    self.name = __values.1
+                }
+
+                private enum CodingKeys: String, CodingKey {
+                    case id
+                    case name
+                }
+            }
+            """,
+        macros: macros,
+    )
+}
+
+@Test
+private func `empty structure`() {
+    assertMacroExpansion(
+        """
+        @Decodable
+        struct Empty {}
+        """,
+        expandedSource: """
+            struct Empty {}
+
+            extension Empty: Decodable {
+                init(
+                    from decoder: inout some Decoder & ~Escapable,
+                    context: inout DecodingContext
+                ) throws(DecodingError) {
+                    _ = try decoder.decode(keyedBy: CodingKeys.self) { _ throws(DecodingError) in
+                        ()
+                    }
+                }
+
+                private enum CodingKeys: String, CodingKey {
+                    case __empty
+                }
+            }
+            """,
+        macros: macros,
+    )
+}
+
+@Test
+private func `computed and static properties are ignored`() {
+    assertMacroExpansion(
+        """
+        @Decodable
+        struct Foo {
+            var value: Int
+            var observed: Int = 0 {
+                didSet {}
+            }
+
+            var computed: Int {
+                value * 2
+            }
+
+            static let shared = 0
+        }
+        """,
+        expandedSource: """
+            struct Foo {
+                var value: Int
+                var observed: Int = 0 {
+                    didSet {}
+                }
+
+                var computed: Int {
+                    value * 2
+                }
+
+                static let shared = 0
+            }
+
+            extension Foo: Decodable {
+                init(
+                    from decoder: inout some Decoder & ~Escapable,
+                    context: inout DecodingContext
+                ) throws(DecodingError) {
+                    let __values = try decoder.decode(keyedBy: CodingKeys.self) { container throws(DecodingError) in
+                        try container.decode(
+                            with: &context,
+                            to: { (__p0: Int, __p1: Int) in
+                                (__p0, __p1)
+                            },
+                            (
+                                (.value, .decode(Int.self)),
+                                (.observed, .decode(Int.self)),
+                            ),
+                        )
+                    }
+                    self.value = __values.0
+                    self.observed = __values.1
+                }
+
+                private enum CodingKeys: String, CodingKey {
+                    case value
+                    case observed
+                }
+            }
+            """,
+        macros: macros,
+    )
+}
+
+@Test
+private func `existing CodingKeys is reused`() {
+    assertMacroExpansion(
+        """
+        @Decodable
+        struct Foo {
+            let value: Int
+
+            private enum CodingKeys: String, CodingKey {
+                case value = "v"
+            }
+        }
+        """,
+        expandedSource: """
+            struct Foo {
+                let value: Int
+
+                private enum CodingKeys: String, CodingKey {
+                    case value = "v"
+                }
+            }
+
+            extension Foo: Decodable {
+                init(
+                    from decoder: inout some Decoder & ~Escapable,
+                    context: inout DecodingContext
+                ) throws(DecodingError) {
+                    let __value = try decoder.decode(keyedBy: CodingKeys.self) { container throws(DecodingError) in
+                        try container.decode(
+                            with: &context,
+                            to: { (__p0: Int) in
+                                __p0
+                            },
+                            (
+                                (.value, .decode(Int.self)),
+                            ),
+                        )
+                    }
+                    self.value = __value
+                }
+            }
+            """,
+        macros: macros,
+    )
+}
+
+@Test
+private func `existing initializer is not replaced`() {
+    assertMacroExpansion(
+        """
+        @Decodable
+        struct Foo {
+            let value: Int
+
+            init(from decoder: inout some Decoder & ~Escapable, context: inout Void) throws(DecodingError) {
+                self.value = 0
+            }
+        }
+        """,
+        expandedSource: """
+            struct Foo {
+                let value: Int
+
+                init(from decoder: inout some Decoder & ~Escapable, context: inout Void) throws(DecodingError) {
+                    self.value = 0
+                }
+            }
+
+            extension Foo: Decodable {
+                private enum CodingKeys: String, CodingKey {
+                    case value
+                }
+            }
+            """,
+        macros: macros,
+    )
+}
+
+@Test
+private func `public structure gets a public initializer`() {
+    assertMacroExpansion(
+        """
+        @Decodable
+        public struct Foo {
+            public let value: Int
+        }
+        """,
+        expandedSource: """
+            public struct Foo {
+                public let value: Int
+            }
+
+            extension Foo: Decodable {
+                public init(
+                    from decoder: inout some Decoder & ~Escapable,
+                    context: inout DecodingContext
+                ) throws(DecodingError) {
+                    let __value = try decoder.decode(keyedBy: CodingKeys.self) { container throws(DecodingError) in
+                        try container.decode(
+                            with: &context,
+                            to: { (__p0: Int) in
+                                __p0
+                            },
+                            (
+                                (.value, .decode(Int.self)),
+                            ),
+                        )
+                    }
+                    self.value = __value
+                }
+
+                private enum CodingKeys: String, CodingKey {
+                    case value
+                }
+            }
+            """,
+        macros: macros,
+    )
+}
+
+// MARK: - Diagnostics
+
+@Test
+private func `non-decodable element types are rejected`() {
+    assertMacroExpansion(
+        """
+        @Decodable
+        struct Foo {
+            var value: [() -> Void]
+        }
+        """,
+        expandedSource: """
+            struct Foo {
+                var value: [() -> Void]
+            }
+
+            extension Foo: Decodable {
+                init(
+                    from decoder: inout some Decoder & ~Escapable,
+                    context: inout DecodingContext
+                ) throws(DecodingError) {
+                    _ = try decoder.decode(keyedBy: CodingKeys.self) { _ throws(DecodingError) in
+                        ()
+                    }
+                }
+
+                private enum CodingKeys: String, CodingKey {
+                    case __empty
+                }
+            }
+            """,
+        diagnostics: [
+            DiagnosticSpec(
+                message: "Property 'value' contains a type that cannot conform to Decodable: '() -> Void'.",
+                line: 3,
+                column: 17,
+            )
+        ],
+        macros: macros,
+    )
+}
+
+@Test
+private func `properties without a type annotation infer their type`() {
+    assertMacroExpansion(
+        """
+        @Decodable
+        struct Foo {
+            var value = 10
+        }
+        """,
+        expandedSource: """
+            struct Foo {
+                var value = 10
+            }
+
+            extension Foo: Decodable {
+                init(
+                    from decoder: inout some Decoder & ~Escapable,
+                    context: inout DecodingContext
+                ) throws(DecodingError) {
+                    let __value = try decoder.decode(keyedBy: CodingKeys.self) { container throws(DecodingError) in
+                        try container.decode(
+                            with: &context,
+                            to: { (__p0: _$FieldWitness._$field0) in
+                                __p0
+                            },
+                            (
+                                (.value, .decode(_$FieldWitness._$field0.self)),
+                            ),
+                        )
+                    }
+                    self.value = __value
+                }
+
+                private enum CodingKeys: String, CodingKey {
+                    case value
+                }
+
+                private protocol _$FieldTypes {
+                    associatedtype _$field0
+                    static var _$field0Default: _$field0 {
+                        get
+                    }
+                }
+
+                private enum _$FieldWitness: _$FieldTypes {
+                    static let _$field0Default = 10
+                }
+            }
+            """,
+        macros: macros,
+    )
+}
+
+@Test
+private func `non-struct declarations are rejected`() {
+    assertMacroExpansion(
+        """
+        @Decodable
+        enum Foo {
+            case value
+        }
+        """,
+        expandedSource: """
+            enum Foo {
+                case value
+            }
+            """,
+        diagnostics: [
+            DiagnosticSpec(
+                message: "@Decodable can only be applied to a structure.",
+                line: 1,
+                column: 1,
+            )
+        ],
+        macros: macros,
+    )
+}
