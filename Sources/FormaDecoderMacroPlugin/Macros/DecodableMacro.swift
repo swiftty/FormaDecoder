@@ -52,6 +52,7 @@ struct DecodableMacro: ExtensionMacro {
                 initializerSource(
                     accessLevel: accessLevel,
                     properties: properties,
+                    in: context,
                 )
             )
         }
@@ -100,7 +101,6 @@ private extension DecodableMacro {
         in context: some MacroExpansionContext,
     ) -> [StoredProperty] {
         var properties: [StoredProperty] = []
-        var inferredTypeIndex = 0
 
         for member in declaration.memberBlock.members {
             guard let variable = member.decl.as(VariableDeclSyntax.self),
@@ -157,9 +157,8 @@ private extension DecodableMacro {
                         continue
                     }
 
-                    typeSource = "_$FieldWitness._$field\(inferredTypeIndex)"
+                    typeSource = "_$FieldWitness._$\(name)"
                     inferredDefault = initializer.value.trimmedDescription
-                    inferredTypeIndex += 1
                 }
 
                 properties.append(
@@ -178,6 +177,7 @@ private extension DecodableMacro {
     static func initializerSource(
         accessLevel: String,
         properties: [StoredProperty],
+        in context: some MacroExpansionContext,
     ) -> String {
         var lines: [String] = [
             "\(accessLevel)init(",
@@ -186,42 +186,44 @@ private extension DecodableMacro {
             ") throws(DecodingError) {",
         ]
 
+        // Unique names keep the temporaries from colliding with user-declared
+        // members while still reading like the properties they hold. The
+        // compiler-provided discriminator can start with `$`, which is reserved
+        // for implicitly synthesized declarations, so replace it with `_`.
+        let names = properties.map { property in
+            let name = context.makeUniqueName(property.name).text
+            return name.hasPrefix("$") ? "_\(name.dropFirst())" : name
+        }
+
         switch properties.count {
         case 0:
-            lines.append(contentsOf: [
-                "    _ = try decoder.decode(keyedBy: CodingKeys.self) { _ throws(DecodingError) in",
-                "        ()",
-                "    }",
-            ])
+            break
 
         case 1:
             let property = properties[0]
+            let name = names[0]
             lines.append(contentsOf: [
-                "    let __value = try decoder.decode(keyedBy: CodingKeys.self) { container throws(DecodingError) in",
+                "    let \(name) = try decoder.decode(keyedBy: CodingKeys.self) { container throws(DecodingError) in",
                 "        try container.decode(",
                 "            with: &context,",
-                "            to: { (__p0: \(property.type)) in __p0 },",
+                "            to: { (\(name): \(property.type)) in \(name) },",
                 "            (",
                 "                (.\(property.name), .decode(\(property.type).self)),",
                 "            ),",
                 "        )",
                 "    }",
-                "    self.\(property.name) = __value",
+                "    self.\(property.name) = \(name)",
             ])
 
         default:
             let parameters =
-                properties
-                .enumerated()
-                .map { "__p\($0.offset): \($0.element.type)" }
+                zip(names, properties)
+                .map { "\($0): \($1.type)" }
                 .joined(separator: ", ")
-            let values = properties
-                .indices
-                .map { "__p\($0)" }
-                .joined(separator: ", ")
+            let values = names.joined(separator: ", ")
 
             lines.append(contentsOf: [
-                "    let __values = try decoder.decode(keyedBy: CodingKeys.self) { container throws(DecodingError) in",
+                "    let (\(values)) = try decoder.decode(keyedBy: CodingKeys.self) { container throws(DecodingError) in",
                 "        try container.decode(",
                 "            with: &context,",
                 "            to: { (\(parameters)) in (\(values)) },",
@@ -237,8 +239,8 @@ private extension DecodableMacro {
                 "    }",
             ])
             lines.append(
-                contentsOf: properties.enumerated().map {
-                    "    self.\($1.name) = __values.\($0)"
+                contentsOf: zip(names, properties).map {
+                    "    self.\($1.name) = \($0)"
                 })
         }
 
@@ -247,18 +249,14 @@ private extension DecodableMacro {
     }
 
     static func codingKeysSource(properties: [StoredProperty]) -> String {
-        var lines = ["private enum CodingKeys: String, CodingKey {"]
-
         if properties.isEmpty {
-            // An enum with no cases cannot declare a raw type, so keep one
-            // unused case to make the `String` raw-value conformance valid.
-            lines.append("    case __empty")
+            return "private enum CodingKeys: CodingKey {}"
         } else {
+            var lines = ["private enum CodingKeys: String, CodingKey {"]
             lines.append(contentsOf: properties.map { "    case \($0.name)" })
+            lines.append("}")
+            return lines.joined(separator: "\n")
         }
-
-        lines.append("}")
-        return lines.joined(separator: "\n")
     }
 
     static func inferredFieldTypesSource(
@@ -270,15 +268,15 @@ private extension DecodableMacro {
         }
 
         var lines: [String] = ["private protocol _$FieldTypes {"]
-        for index in inferred.indices {
-            lines.append("    associatedtype _$field\(index)")
-            lines.append("    static var _$field\(index)Default: _$field\(index) { get }")
+        for property in inferred {
+            lines.append("    associatedtype _$\(property.name)")
+            lines.append("    static var _$\(property.name)Default: _$\(property.name) { get }")
         }
         lines.append("}")
         lines.append("")
         lines.append("private enum _$FieldWitness: _$FieldTypes {")
-        for (index, property) in inferred.enumerated() {
-            lines.append("    static let _$field\(index)Default = \(property.inferredDefault!)")
+        for property in inferred {
+            lines.append("    static let _$\(property.name)Default = \(property.inferredDefault!)")
         }
         lines.append("}")
         return lines.joined(separator: "\n")

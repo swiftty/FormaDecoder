@@ -29,18 +29,18 @@ private func `single stored property`() {
                     from decoder: inout some Decoder & ~Escapable,
                     context: inout DecodingContext
                 ) throws(DecodingError) {
-                    let __value = try decoder.decode(keyedBy: CodingKeys.self) { container throws(DecodingError) in
+                    let __macro_local_5valuefMu_ = try decoder.decode(keyedBy: CodingKeys.self) { container throws(DecodingError) in
                         try container.decode(
                             with: &context,
-                            to: { (__p0: Int) in
-                                __p0
+                            to: { (__macro_local_5valuefMu_: Int) in
+                                __macro_local_5valuefMu_
                             },
                             (
                                 (.value, .decode(Int.self)),
                             ),
                         )
                     }
-                    self.value = __value
+                    self.value = __macro_local_5valuefMu_
                 }
 
                 private enum CodingKeys: String, CodingKey {
@@ -73,11 +73,11 @@ private func `multiple stored properties`() {
                     from decoder: inout some Decoder & ~Escapable,
                     context: inout DecodingContext
                 ) throws(DecodingError) {
-                    let __values = try decoder.decode(keyedBy: CodingKeys.self) { container throws(DecodingError) in
+                    let (__macro_local_2idfMu_, __macro_local_4namefMu_) = try decoder.decode(keyedBy: CodingKeys.self) { container throws(DecodingError) in
                         try container.decode(
                             with: &context,
-                            to: { (__p0: Int, __p1: String) in
-                                (__p0, __p1)
+                            to: { (__macro_local_2idfMu_: Int, __macro_local_4namefMu_: String) in
+                                (__macro_local_2idfMu_, __macro_local_4namefMu_)
                             },
                             (
                                 (.id, .decode(Int.self)),
@@ -85,8 +85,8 @@ private func `multiple stored properties`() {
                             ),
                         )
                     }
-                    self.id = __values.0
-                    self.name = __values.1
+                    self.id = __macro_local_2idfMu_
+                    self.name = __macro_local_4namefMu_
                 }
 
                 private enum CodingKeys: String, CodingKey {
@@ -114,13 +114,9 @@ private func `empty structure`() {
                     from decoder: inout some Decoder & ~Escapable,
                     context: inout DecodingContext
                 ) throws(DecodingError) {
-                    _ = try decoder.decode(keyedBy: CodingKeys.self) { _ throws(DecodingError) in
-                        ()
-                    }
                 }
 
-                private enum CodingKeys: String, CodingKey {
-                    case __empty
+                private enum CodingKeys: CodingKey {
                 }
             }
             """,
@@ -165,11 +161,11 @@ private func `computed and static properties are ignored`() {
                     from decoder: inout some Decoder & ~Escapable,
                     context: inout DecodingContext
                 ) throws(DecodingError) {
-                    let __values = try decoder.decode(keyedBy: CodingKeys.self) { container throws(DecodingError) in
+                    let (__macro_local_5valuefMu_, __macro_local_8observedfMu_) = try decoder.decode(keyedBy: CodingKeys.self) { container throws(DecodingError) in
                         try container.decode(
                             with: &context,
-                            to: { (__p0: Int, __p1: Int) in
-                                (__p0, __p1)
+                            to: { (__macro_local_5valuefMu_: Int, __macro_local_8observedfMu_: Int) in
+                                (__macro_local_5valuefMu_, __macro_local_8observedfMu_)
                             },
                             (
                                 (.value, .decode(Int.self)),
@@ -177,8 +173,8 @@ private func `computed and static properties are ignored`() {
                             ),
                         )
                     }
-                    self.value = __values.0
-                    self.observed = __values.1
+                    self.value = __macro_local_5valuefMu_
+                    self.observed = __macro_local_8observedfMu_
                 }
 
                 private enum CodingKeys: String, CodingKey {
@@ -218,18 +214,18 @@ private func `existing CodingKeys is reused`() {
                     from decoder: inout some Decoder & ~Escapable,
                     context: inout DecodingContext
                 ) throws(DecodingError) {
-                    let __value = try decoder.decode(keyedBy: CodingKeys.self) { container throws(DecodingError) in
+                    let __macro_local_5valuefMu_ = try decoder.decode(keyedBy: CodingKeys.self) { container throws(DecodingError) in
                         try container.decode(
                             with: &context,
-                            to: { (__p0: Int) in
-                                __p0
+                            to: { (__macro_local_5valuefMu_: Int) in
+                                __macro_local_5valuefMu_
                             },
                             (
                                 (.value, .decode(Int.self)),
                             ),
                         )
                     }
-                    self.value = __value
+                    self.value = __macro_local_5valuefMu_
                 }
             }
             """,
@@ -288,18 +284,18 @@ private func `public structure gets a public initializer`() {
                     from decoder: inout some Decoder & ~Escapable,
                     context: inout DecodingContext
                 ) throws(DecodingError) {
-                    let __value = try decoder.decode(keyedBy: CodingKeys.self) { container throws(DecodingError) in
+                    let __macro_local_5valuefMu_ = try decoder.decode(keyedBy: CodingKeys.self) { container throws(DecodingError) in
                         try container.decode(
                             with: &context,
-                            to: { (__p0: Int) in
-                                __p0
+                            to: { (__macro_local_5valuefMu_: Int) in
+                                __macro_local_5valuefMu_
                             },
                             (
                                 (.value, .decode(Int.self)),
                             ),
                         )
                     }
-                    self.value = __value
+                    self.value = __macro_local_5valuefMu_
                 }
 
                 private enum CodingKeys: String, CodingKey {
@@ -332,13 +328,9 @@ private func `non-decodable element types are rejected`() {
                     from decoder: inout some Decoder & ~Escapable,
                     context: inout DecodingContext
                 ) throws(DecodingError) {
-                    _ = try decoder.decode(keyedBy: CodingKeys.self) { _ throws(DecodingError) in
-                        ()
-                    }
                 }
 
-                private enum CodingKeys: String, CodingKey {
-                    case __empty
+                private enum CodingKeys: CodingKey {
                 }
             }
             """,
@@ -372,18 +364,18 @@ private func `properties without a type annotation infer their type`() {
                     from decoder: inout some Decoder & ~Escapable,
                     context: inout DecodingContext
                 ) throws(DecodingError) {
-                    let __value = try decoder.decode(keyedBy: CodingKeys.self) { container throws(DecodingError) in
+                    let __macro_local_5valuefMu_ = try decoder.decode(keyedBy: CodingKeys.self) { container throws(DecodingError) in
                         try container.decode(
                             with: &context,
-                            to: { (__p0: _$FieldWitness._$field0) in
-                                __p0
+                            to: { (__macro_local_5valuefMu_: _$FieldWitness._$value) in
+                                __macro_local_5valuefMu_
                             },
                             (
-                                (.value, .decode(_$FieldWitness._$field0.self)),
+                                (.value, .decode(_$FieldWitness._$value.self)),
                             ),
                         )
                     }
-                    self.value = __value
+                    self.value = __macro_local_5valuefMu_
                 }
 
                 private enum CodingKeys: String, CodingKey {
@@ -391,14 +383,14 @@ private func `properties without a type annotation infer their type`() {
                 }
 
                 private protocol _$FieldTypes {
-                    associatedtype _$field0
-                    static var _$field0Default: _$field0 {
+                    associatedtype _$value
+                    static var _$valueDefault: _$value {
                         get
                     }
                 }
 
                 private enum _$FieldWitness: _$FieldTypes {
-                    static let _$field0Default = 10
+                    static let _$valueDefault = 10
                 }
             }
             """,
