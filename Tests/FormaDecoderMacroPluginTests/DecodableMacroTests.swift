@@ -24,12 +24,12 @@ private func `single stored property`() {
                 let value: Int
             }
 
-            extension Foo: Decodable {
+            extension Foo: FormaDecoder::Decodable {
                 init(
-                    from decoder: inout some Decoder & ~Escapable,
+                    from decoder: inout some FormaDecoder::Decoder & ~Escapable,
                     context: inout DecodingContext
-                ) throws(DecodingError) {
-                    let __macro_local_5valuefMu_ = try decoder.decode(keyedBy: CodingKeys.self) { container throws(DecodingError) in
+                ) throws(FormaDecoder::DecodingError) {
+                    let __macro_local_5valuefMu_ = try decoder.decode(keyedBy: CodingKeys.self) { container throws(FormaDecoder::DecodingError) in
                         try container.decode(
                             with: &context,
                             to: { (__macro_local_5valuefMu_: Int) in
@@ -68,12 +68,12 @@ private func `multiple stored properties`() {
                 let name: String
             }
 
-            extension Foo: Decodable {
+            extension Foo: FormaDecoder::Decodable {
                 init(
-                    from decoder: inout some Decoder & ~Escapable,
+                    from decoder: inout some FormaDecoder::Decoder & ~Escapable,
                     context: inout DecodingContext
-                ) throws(DecodingError) {
-                    let (__macro_local_2idfMu_, __macro_local_4namefMu_) = try decoder.decode(keyedBy: CodingKeys.self) { container throws(DecodingError) in
+                ) throws(FormaDecoder::DecodingError) {
+                    let (__macro_local_2idfMu_, __macro_local_4namefMu_) = try decoder.decode(keyedBy: CodingKeys.self) { container throws(FormaDecoder::DecodingError) in
                         try container.decode(
                             with: &context,
                             to: { (__macro_local_2idfMu_: Int, __macro_local_4namefMu_: String) in
@@ -109,11 +109,11 @@ private func `empty structure`() {
         expandedSource: """
             struct Empty {}
 
-            extension Empty: Decodable {
+            extension Empty: FormaDecoder::Decodable {
                 init(
-                    from decoder: inout some Decoder & ~Escapable,
+                    from decoder: inout some FormaDecoder::Decoder & ~Escapable,
                     context: inout DecodingContext
-                ) throws(DecodingError) {
+                ) throws(FormaDecoder::DecodingError) {
                 }
 
                 private enum CodingKeys: CodingKey {
@@ -156,12 +156,12 @@ private func `computed and static properties are ignored`() {
                 static let shared = 0
             }
 
-            extension Foo: Decodable {
+            extension Foo: FormaDecoder::Decodable {
                 init(
-                    from decoder: inout some Decoder & ~Escapable,
+                    from decoder: inout some FormaDecoder::Decoder & ~Escapable,
                     context: inout DecodingContext
-                ) throws(DecodingError) {
-                    let (__macro_local_5valuefMu_, __macro_local_8observedfMu_) = try decoder.decode(keyedBy: CodingKeys.self) { container throws(DecodingError) in
+                ) throws(FormaDecoder::DecodingError) {
+                    let (__macro_local_5valuefMu_, __macro_local_8observedfMu_) = try decoder.decode(keyedBy: CodingKeys.self) { container throws(FormaDecoder::DecodingError) in
                         try container.decode(
                             with: &context,
                             to: { (__macro_local_5valuefMu_: Int, __macro_local_8observedfMu_: Int) in
@@ -209,12 +209,12 @@ private func `existing CodingKeys is reused`() {
                 }
             }
 
-            extension Foo: Decodable {
+            extension Foo: FormaDecoder::Decodable {
                 init(
-                    from decoder: inout some Decoder & ~Escapable,
+                    from decoder: inout some FormaDecoder::Decoder & ~Escapable,
                     context: inout DecodingContext
-                ) throws(DecodingError) {
-                    let __macro_local_5valuefMu_ = try decoder.decode(keyedBy: CodingKeys.self) { container throws(DecodingError) in
+                ) throws(FormaDecoder::DecodingError) {
+                    let __macro_local_5valuefMu_ = try decoder.decode(keyedBy: CodingKeys.self) { container throws(FormaDecoder::DecodingError) in
                         try container.decode(
                             with: &context,
                             to: { (__macro_local_5valuefMu_: Int) in
@@ -241,7 +241,7 @@ private func `existing initializer is not replaced`() {
         struct Foo {
             let value: Int
 
-            init(from decoder: inout some Decoder & ~Escapable, context: inout Void) throws(DecodingError) {
+            init(from decoder: inout some Decoder & ~Escapable, context: inout Void) throws(FormaDecoder::DecodingError) {
                 self.value = 0
             }
         }
@@ -250,12 +250,12 @@ private func `existing initializer is not replaced`() {
             struct Foo {
                 let value: Int
 
-                init(from decoder: inout some Decoder & ~Escapable, context: inout Void) throws(DecodingError) {
+                init(from decoder: inout some Decoder & ~Escapable, context: inout Void) throws(FormaDecoder::DecodingError) {
                     self.value = 0
                 }
             }
 
-            extension Foo: Decodable {
+            extension Foo: FormaDecoder::Decodable {
                 private enum CodingKeys: String, CodingKey {
                     case value
                 }
@@ -279,12 +279,12 @@ private func `public structure gets a public initializer`() {
                 public let value: Int
             }
 
-            extension Foo: Decodable {
+            extension Foo: FormaDecoder::Decodable {
                 public init(
-                    from decoder: inout some Decoder & ~Escapable,
+                    from decoder: inout some FormaDecoder::Decoder & ~Escapable,
                     context: inout DecodingContext
-                ) throws(DecodingError) {
-                    let __macro_local_5valuefMu_ = try decoder.decode(keyedBy: CodingKeys.self) { container throws(DecodingError) in
+                ) throws(FormaDecoder::DecodingError) {
+                    let __macro_local_5valuefMu_ = try decoder.decode(keyedBy: CodingKeys.self) { container throws(FormaDecoder::DecodingError) in
                         try container.decode(
                             with: &context,
                             to: { (__macro_local_5valuefMu_: Int) in
@@ -323,11 +323,11 @@ private func `non-decodable element types are rejected`() {
                 var value: [() -> Void]
             }
 
-            extension Foo: Decodable {
+            extension Foo: FormaDecoder::Decodable {
                 init(
-                    from decoder: inout some Decoder & ~Escapable,
+                    from decoder: inout some FormaDecoder::Decoder & ~Escapable,
                     context: inout DecodingContext
-                ) throws(DecodingError) {
+                ) throws(FormaDecoder::DecodingError) {
                 }
 
                 private enum CodingKeys: CodingKey {
@@ -359,12 +359,12 @@ private func `properties without a type annotation infer their type`() {
                 var value = 10
             }
 
-            extension Foo: Decodable {
+            extension Foo: FormaDecoder::Decodable {
                 init(
-                    from decoder: inout some Decoder & ~Escapable,
+                    from decoder: inout some FormaDecoder::Decoder & ~Escapable,
                     context: inout DecodingContext
-                ) throws(DecodingError) {
-                    let __macro_local_5valuefMu_ = try decoder.decode(keyedBy: CodingKeys.self) { container throws(DecodingError) in
+                ) throws(FormaDecoder::DecodingError) {
+                    let __macro_local_5valuefMu_ = try decoder.decode(keyedBy: CodingKeys.self) { container throws(FormaDecoder::DecodingError) in
                         try container.decode(
                             with: &context,
                             to: { (__macro_local_5valuefMu_: _$FieldWitness._$value) in
