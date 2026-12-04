@@ -557,7 +557,7 @@ private let testCases = [
     KeyedDecodingCase("KeyValuePairs") {
         let result = try decodeKeyedValue(in: #"{"a": {"x": 1, "y": 2}}"#) { container in
             try container.decode(
-                to: { (a: [(String, Int)]) in a },
+                to: { a in a },
                 (.a, .decode(KeyValuePairs<String, Int>.self)),
             )
         }
