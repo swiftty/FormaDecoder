@@ -103,11 +103,10 @@ extension AnyKeyedDecodingContainer {
 
         func cast<Ti>(_ type: Key) throws(DecodingError) -> Ti {
             let key = HashableKey(rawValue: type)
-            guard let value = results[key] else {
-                var codingPath = state.codingPath
-                codingPath.append(.init(key: type))
+            let value = results[key]
+            guard value is Ti else {
                 throw .dataCorrupted(
-                    at: codingPath,
+                    at: state.codingPath.appending(.init(key: type)),
                     debugDescription:
                         "Expected a value for key \(String(reflecting: type.stringValue)), but the key was not found.",
                     sourceLocation: state.reader.location(),
