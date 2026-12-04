@@ -28,6 +28,22 @@ extension CodingPath {
     }
 }
 
+extension CodingPath: CustomStringConvertible {
+    public var description: String {
+        let inner =
+            components
+            .map { comp in
+                switch comp {
+                case .stringKey(let value): return #""\#(value)""#
+                case .intKey(let value): return "\(value)"
+                case .index(let index): return "[\(index)]"
+                }
+            }
+            .joined(separator: ".")
+        return "CodingPath(\(inner))"
+    }
+}
+
 extension CodingPath.Component {
     public init(key: some CodingKey) {
         if let intValue = key.intValue {
