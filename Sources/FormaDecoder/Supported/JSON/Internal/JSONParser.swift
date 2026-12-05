@@ -122,8 +122,64 @@ package extension JSONParser {
         with context: inout Value.DecodingContext,
     ) throws(DecodingError) -> [Key: Value]
     where Key: CodingKeyRepresentable, Value: Decodable {
-        let pairs = try decode(KeyValuePairs<Key, Value>.self, with: &context)
-        return [Key: Value](uniqueKeysWithValues: pairs.lazy.map { ($0, $1) })
+        try decodeDictionary(Key.self, with: &context)
+    }
+
+    @usableFromInline
+    @_lifetime(self: copy self)
+    mutating func decodeDictionary<Key, Value>(
+        _ keyType: Key.Type,
+        with context: inout Value.DecodingContext,
+    ) throws(DecodingError) -> [Key: Value]
+    where Key: CodingKeyRepresentable, Value: Decodable {
+        _ = try state.reader.consumeWhitespaceAndPeek() >> .dataCorrupted(codingPath: state.codingPath)
+        try state.reader.parseDictionaryBeginning() >> .dataCorrupted(codingPath: state.codingPath)
+
+        var result: [Key: Value] = [:]
+        guard try state.reader.expectDictionaryInfix(initial: true) >> .dataCorrupted(codingPath: state.codingPath)
+        else {
+            return result
+        }
+
+        let keyDecodingStrategy = options.value.keyDecodingStrategy
+
+        repeat {
+            let stringKey =
+                try state.reader.parseStringOrIdentifierValue()
+                >> .typeMismatch(expectedTypeDescription: "string", codingPath: state.codingPath)
+
+            let hintKey: AnyCodingKey
+            switch keyDecodingStrategy {
+            case .useDefaultKeys:
+                hintKey = AnyCodingKey(stringValue: stringKey)
+
+            case .convertFromSnakeCase:
+                hintKey = AnyCodingKey(stringValue: stringKey.lowerCamelCaseFromSnakeCase())
+
+            case .custom(let converter):
+                // Only custom strategies observe the coding path, so avoid
+                // building a new path for the common strategies.
+                hintKey = AnyCodingKey(converter(state.codingPath.appending(.stringKey(stringKey))))
+            }
+
+            state.push(.init(key: hintKey))
+            defer { state.pop() }
+
+            guard let key = Key(codingKey: hintKey) else {
+                throw .dataCorrupted(
+                    at: state.codingPath,
+                    debugDescription: "Invalid dictionary key: \(String(reflecting: stringKey))",
+                    sourceLocation: state.reader.location(),
+                )
+            }
+
+            try state.reader.expectDictionaryKeySeparator() >> .dataCorrupted(codingPath: state.codingPath)
+
+            let value = try decode(Value.self, with: &context)
+            result[key] = value
+        } while try state.reader.expectDictionaryInfix(initial: false) >> .dataCorrupted(codingPath: state.codingPath)
+
+        return result
     }
 
     @usableFromInline
@@ -147,10 +203,10 @@ package extension JSONParser {
 
         guard try state.reader.expectDictionaryInfix(initial: true) >> .dataCorrupted(codingPath: state.codingPath)
         else {
-            return asKeyValuePairs([])
+            return [:]
         }
 
-        let transformKey = options.value.keyDecodingStrategy.converter
+        let keyDecodingStrategy = options.value.keyDecodingStrategy
         var result: [(Key, Value)] = []
 
         repeat {
@@ -158,7 +214,19 @@ package extension JSONParser {
                 try state.reader.parseStringOrIdentifierValue()
                 >> .typeMismatch(expectedTypeDescription: "string", codingPath: state.codingPath)
 
-            let hintKey = transformKey(stringKey, state.codingPath.appending(.stringKey(stringKey)))
+            let hintKey: AnyCodingKey
+            switch keyDecodingStrategy {
+            case .useDefaultKeys:
+                hintKey = AnyCodingKey(stringValue: stringKey)
+
+            case .convertFromSnakeCase:
+                hintKey = AnyCodingKey(stringValue: stringKey.lowerCamelCaseFromSnakeCase())
+
+            case .custom(let converter):
+                // Only custom strategies observe the coding path, so avoid
+                // building a new path for the common strategies.
+                hintKey = AnyCodingKey(converter(state.codingPath.appending(.stringKey(stringKey))))
+            }
 
             state.push(.init(key: hintKey))
             defer { state.pop() }

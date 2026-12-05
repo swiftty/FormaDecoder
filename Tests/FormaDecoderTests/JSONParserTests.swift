@@ -433,6 +433,7 @@ private struct DecodeNilTestCase: Sendable {
 
         .value(#"{"a": 1, "b": 2}"#, .intDictionary(["a": 1, "b": 2])),
         .value("{}", .intDictionary([:])),
+        .value(#"{"a": 1, "a": 2}"#, .intDictionary(["a": 2])),
         .value(#"{"a": 1,}"#, .intDictionary(["a": 1])),
         .value(#"{ "a" : 1 , "b" : 2 }"#, .intDictionary(["a": 1, "b": 2])),
         .value(#"{"a\nb": 1}"#, .intDictionary(["a\nb": 1])),
