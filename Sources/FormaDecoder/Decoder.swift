@@ -45,7 +45,7 @@ public protocol Decoder: ~Escapable {
     mutating func decode<Key, Value>(
         _ type: KeyValuePairs<Key, Value>.Type,
         with context: inout Value.DecodingContext,
-    ) throws(DecodingError) -> [(Key, Value)]
+    ) throws(DecodingError) -> KeyValuePairs<Key, Value>
     where Key: CodingKeyRepresentable, Value: Decodable
 
     // where DecodingContext == Void
@@ -76,7 +76,7 @@ public protocol Decoder: ~Escapable {
     @_lifetime(self: copy self)
     mutating func decode<Key, Value>(
         _ type: KeyValuePairs<Key, Value>.Type
-    ) throws(DecodingError) -> [(Key, Value)]
+    ) throws(DecodingError) -> KeyValuePairs<Key, Value>
     where Key: CodingKeyRepresentable, Value: Decodable, Value.DecodingContext == Void
 
     ///
@@ -197,7 +197,7 @@ public extension Decoder where Self: ~Escapable {
     @_lifetime(self: copy self)
     mutating func decode<Key, Value>(
         _ type: KeyValuePairs<Key, Value>.Type
-    ) throws(DecodingError) -> [(Key, Value)]
+    ) throws(DecodingError) -> KeyValuePairs<Key, Value>
     where Key: CodingKeyRepresentable, Value: Decodable, Value.DecodingContext == Void {
         var context: Void = ()
         return try decode(type, with: &context)
@@ -394,6 +394,18 @@ extension InlineArray: Decodable where Element: Decodable {
 // MARK: dictionary
 
 extension Dictionary: Decodable where Key: CodingKeyRepresentable, Value: Decodable {
+    public typealias DecodingContext = Value.DecodingContext
+
+    @inline(always)
+    public init(
+        from decoder: inout some Decoder & ~Escapable,
+        context: inout DecodingContext,
+    ) throws(DecodingError) {
+        self = try decoder.decode(Self.self, with: &context)
+    }
+}
+
+extension KeyValuePairs: Decodable where Key: CodingKeyRepresentable, Value: Decodable {
     public typealias DecodingContext = Value.DecodingContext
 
     @inline(always)

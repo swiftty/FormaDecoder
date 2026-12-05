@@ -61,7 +61,9 @@ extension ContainerValueDecoder where Context == Void {
 
     @inlinable
     @inline(always)
-    public static func decode<K, V>(_ type: KeyValuePairs<K, V>.Type) -> ContainerValueDecoder<[(K, V)], Context>
+    public static func decode<K, V>(
+        _ type: KeyValuePairs<K, V>.Type
+    ) -> ContainerValueDecoder<KeyValuePairs<K, V>, Context>
     where K: CodingKeyRepresentable, V: Decodable, V.DecodingContext == Void {
         return .init { decoder, _ throws(DecodingError) in
             try decoder.decode(type)

@@ -11,7 +11,7 @@
 ///     let name: String
 /// }
 /// ```
-@attached(extension, conformances: Decodable, names: arbitrary)
+@attached(extension, conformances: FormaDecoder::Decodable, Swift::Decodable, names: arbitrary)
 public macro Decodable() =
     #externalMacro(
         module: "FormaDecoderMacroPlugin",

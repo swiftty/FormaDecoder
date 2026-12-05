@@ -96,8 +96,16 @@ package.targets += [
         dependencies: [
             .product(name: "Benchmark", package: "benchmark"),
             "FormaDecoder",
+            "FormaDecoderMacros",
         ],
         path: "Benchmarks/FormaDecoderBenchmark",
+        exclude: [
+            "Fixtures"
+        ],
+//        resources: [
+//            // .github/workflows/benchmark.yml
+//            .copy("Fixtures"),
+//        ],
         plugins: [
             .plugin(name: "BenchmarkPlugin", package: "benchmark")
         ]

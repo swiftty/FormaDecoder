@@ -123,7 +123,7 @@ package extension JSONParser {
     ) throws(DecodingError) -> [Key: Value]
     where Key: CodingKeyRepresentable, Value: Decodable {
         let pairs = try decode(KeyValuePairs<Key, Value>.self, with: &context)
-        return [Key: Value](uniqueKeysWithValues: pairs)
+        return [Key: Value](uniqueKeysWithValues: pairs.lazy.map { ($0, $1) })
     }
 
     @usableFromInline
@@ -131,14 +131,23 @@ package extension JSONParser {
     mutating func decode<Key, Value>(
         _ type: KeyValuePairs<Key, Value>.Type,
         with context: inout Value.DecodingContext,
-    ) throws(DecodingError) -> [(Key, Value)]
+    ) throws(DecodingError) -> KeyValuePairs<Key, Value>
     where Key: CodingKeyRepresentable, Value: Decodable {
+        func asKeyValuePairs(_ array: [(Key, Value)]) -> KeyValuePairs<Key, Value> {
+            let f = unsafeBitCast(
+                KeyValuePairs<Key, Value>.init(dictionaryLiteral:) as ((Key, Value)...) -> KeyValuePairs<Key, Value>,
+                to: (([(Key, Value)]) -> KeyValuePairs<Key, Value>).self,
+            )
+
+            return f(array)
+        }
+
         _ = try state.reader.consumeWhitespaceAndPeek() >> .dataCorrupted(codingPath: state.codingPath)
         try state.reader.parseDictionaryBeginning() >> .dataCorrupted(codingPath: state.codingPath)
 
         guard try state.reader.expectDictionaryInfix(initial: true) >> .dataCorrupted(codingPath: state.codingPath)
         else {
-            return []
+            return asKeyValuePairs([])
         }
 
         let transformKey = options.value.keyDecodingStrategy.converter
@@ -168,7 +177,7 @@ package extension JSONParser {
             result.append((key, value))
         } while try state.reader.expectDictionaryInfix(initial: false) >> .dataCorrupted(codingPath: state.codingPath)
 
-        return result
+        return asKeyValuePairs(result)
     }
 }
 

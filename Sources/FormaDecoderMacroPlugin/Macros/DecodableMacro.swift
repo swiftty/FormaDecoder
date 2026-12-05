@@ -76,7 +76,7 @@ struct DecodableMacro: ExtensionMacro {
             .map { $0.isEmpty ? "" : "    \($0)" }
             .joined(separator: "\n")
         let source = """
-            extension \(type.trimmedDescription): Decodable {
+            extension \(type.trimmedDescription): FormaDecoder::Decodable {
             \(memberSource)
             }
             """
@@ -181,9 +181,9 @@ private extension DecodableMacro {
     ) -> String {
         var lines: [String] = [
             "\(accessLevel)init(",
-            "    from decoder: inout some Decoder & ~Escapable,",
+            "    from decoder: inout some FormaDecoder::Decoder & ~Escapable,",
             "    context: inout DecodingContext",
-            ") throws(DecodingError) {",
+            ") throws(FormaDecoder::DecodingError) {",
         ]
 
         // Unique names keep the temporaries from colliding with user-declared
@@ -203,7 +203,7 @@ private extension DecodableMacro {
             let property = properties[0]
             let name = names[0]
             lines.append(contentsOf: [
-                "    let \(name) = try decoder.decode(keyedBy: CodingKeys.self) { container throws(DecodingError) in",
+                "    let \(name) = try decoder.decode(keyedBy: CodingKeys.self) { container throws(FormaDecoder::DecodingError) in",
                 "        try container.decode(",
                 "            with: &context,",
                 "            to: { (\(name): \(property.type)) in \(name) },",
@@ -223,7 +223,7 @@ private extension DecodableMacro {
             let values = names.joined(separator: ", ")
 
             lines.append(contentsOf: [
-                "    let (\(values)) = try decoder.decode(keyedBy: CodingKeys.self) { container throws(DecodingError) in",
+                "    let (\(values)) = try decoder.decode(keyedBy: CodingKeys.self) { container throws(FormaDecoder::DecodingError) in",
                 "        try container.decode(",
                 "            with: &context,",
                 "            to: { (\(parameters)) in (\(values)) },",
@@ -391,7 +391,7 @@ private extension PatternBindingSyntax {
 }
 
 private func isDecodableTypeName(_ name: String) -> Bool {
-    name == "Decodable" || name == "FormaDecoder.Decodable"
+    name == "Decodable" || name == "FormaDecoder.Decodable" || name == "FormaDecoder::Decodable"
 }
 
 private func accessLevel(of declaration: StructDeclSyntax) -> String {
