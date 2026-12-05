@@ -20,8 +20,10 @@ let package = Package(
         .package(url: "https://github.com/swiftlang/swift-syntax", from: "604.0.0"),
         // .package(url: "https://github.com/swiftty/swift-project-starter", from: "0.3.0"),
         // AUTO GENERATED ↓: swift-project-starter: deps
-        .package(url: "https://github.com/swiftty/swift-format-plugin", from: "1.0.0")
+        .package(url: "https://github.com/swiftty/swift-format-plugin", from: "1.0.0"),
         // AUTO GENERATED ↑: swift-project-starter: deps
+
+        .package(url: "https://github.com/ordo-one/benchmark", from: "1.4.0"),
     ],
     targets: [
         .target(
@@ -86,6 +88,21 @@ let package = Package(
         )
     ]
 )
+
+// Benchmark of FormaDecoderBenchmark
+package.targets += [
+    .executableTarget(
+        name: "FormaDecoderBenchmark",
+        dependencies: [
+            .product(name: "Benchmark", package: "benchmark"),
+            "FormaDecoder",
+        ],
+        path: "Benchmarks/FormaDecoderBenchmark",
+        plugins: [
+            .plugin(name: "BenchmarkPlugin", package: "benchmark")
+        ]
+    ),
+]
 
 // AUTO GENERATED ↓: swift-project-starter: settings
 for target in package.targets {
