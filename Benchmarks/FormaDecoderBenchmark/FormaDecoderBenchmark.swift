@@ -87,20 +87,19 @@ let benchmarks: @Sendable () -> Void = {
     }
 
     do {
-        func fixture() throws -> Data {
-            guard
-                let url = Bundle.module.url(
-                    forResource: "openapi.oas",
-                    withExtension: "json",
-                    subdirectory: "Fixtures",
-                )
-            else {
-                return Data()
+        func fixture() -> Data {
+            do {
+                let url = URL(fileURLWithPath: #filePath)
+                    .deletingLastPathComponent()
+                    .appending(path: "Fixtures")
+                    .appending(path: "openapi.oas.json")
+                return try Data(contentsOf: url)
+            } catch {
+                fatalError("\(error)")
             }
-            return try Data(contentsOf: url)
         }
 
-        let fixture = try fixture()
+        let fixture = fixture()
 
         Benchmark("FormaDecoder OpenAPIDocument") { benchmark in
             for _ in benchmark.scaledIterations {
@@ -115,8 +114,5 @@ let benchmarks: @Sendable () -> Void = {
                 blackHole(result)
             }
         }
-
-    } catch {
-        print("\(error)", to: &stderr)
     }
 }

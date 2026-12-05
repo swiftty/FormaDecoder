@@ -15,6 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: $/.github/actions/setup
+      - uses: $/.github/actions/fixtures
       - name: Build
         run: swift build -v
       - name: Run tests

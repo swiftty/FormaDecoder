@@ -99,10 +99,13 @@ package.targets += [
             "FormaDecoderMacros",
         ],
         path: "Benchmarks/FormaDecoderBenchmark",
-        resources: [
-            // .github/workflows/benchmark.yml
-            .copy("Fixtures"),
+        exclude: [
+            "Fixtures"
         ],
+//        resources: [
+//            // .github/workflows/benchmark.yml
+//            .copy("Fixtures"),
+//        ],
         plugins: [
             .plugin(name: "BenchmarkPlugin", package: "benchmark")
         ]
