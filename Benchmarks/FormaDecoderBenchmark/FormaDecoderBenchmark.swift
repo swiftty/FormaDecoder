@@ -39,40 +39,47 @@ private struct BenchmarkRecord: FormaDecoder::Decodable, Swift::Decodable {
     }
 }
 
-let benchmarks: @Sendable () -> Void = {
-    let intDictionaryData = Data(
-        ("{"
-            + (0..<2_000).map { "\"key\($0)\":\($0)" }.joined(separator: ",") + "}").utf8
-    )
-    let recordArrayData = Data(
-        ("["
-            + (0..<100).map {
-                "{\"id\":\($0),\"name\":\"user\($0)\",\"isActive\":\($0.isMultiple(of: 2)),\"score\":\(Double($0) * 1.5)}"
-            }.joined(separator: ",") + "]").utf8
-    )
+private let intDictionaryData = Data(
+    ("{"
+        + (0..<2_000).map { "\"key\($0)\":\($0)" }.joined(separator: ",") + "}").utf8
+)
 
-    Benchmark("FormaDecoder intDictionary") { benchmark in
+private let recordArrayData = Data(
+    ("["
+        + (0..<100).map {
+            "{\"id\":\($0),\"name\":\"user\($0)\",\"isActive\":\($0.isMultiple(of: 2)),\"score\":\(Double($0) * 1.5)}"
+        }.joined(separator: ",") + "]").utf8
+)
+
+let benchmarks: @Sendable () -> Void = {
+
+    Benchmark.defaultConfiguration.warmupIterations = 20
+
+    var config = Benchmark.defaultConfiguration
+    config.maxIterations = 100_000
+
+    Benchmark("FormaDecoder intDictionary", configuration: config) { benchmark in
         for _ in benchmark.scaledIterations {
             let result = try! FormaDecoder::JSONDecoder().decode([String: Int].self, from: intDictionaryData)
             blackHole(result)
         }
     }
 
-    Benchmark("FormaDecoder nestedRecords") { benchmark in
+    Benchmark("FormaDecoder nestedRecords", configuration: config) { benchmark in
         for _ in benchmark.scaledIterations {
             let result = try! FormaDecoder::JSONDecoder().decode([BenchmarkRecord].self, from: recordArrayData)
             blackHole(result)
         }
     }
 
-    Benchmark("Foundation intDictionary") { benchmark in
+    Benchmark("Foundation intDictionary", configuration: config) { benchmark in
         for _ in benchmark.scaledIterations {
             let result = try! Foundation::JSONDecoder().decode([String: Int].self, from: intDictionaryData)
             blackHole(result)
         }
     }
 
-    Benchmark("Foundation nestedRecords") { benchmark in
+    Benchmark("Foundation nestedRecords", configuration: config) { benchmark in
         for _ in benchmark.scaledIterations {
             let result = try! Foundation::JSONDecoder().decode([BenchmarkRecord].self, from: recordArrayData)
             blackHole(result)

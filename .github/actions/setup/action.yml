@@ -1,0 +1,21 @@
+name: Setup Build Environment
+description: Setup Swift
+runs:
+  using: "composite"
+  steps:
+    - uses: actions/cache@v6.1.0
+      with:
+        path: |
+          .build
+        key: ${{ runner.os }}-build-${{ hashFiles('**/Package.resolved') }}
+        restore-keys: |
+          ${{ runner.os }}-build-
+    - name: Select Xcode
+      shell: bash
+      run: |
+        # renovate-xcodereleases: runs-on=xcode-27
+        sudo xcode-select --switch "/Applications/Xcode_27.2.app"
+    - name: Show Swift version
+      shell: bash
+      run: |
+        swift --version

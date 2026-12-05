@@ -1,0 +1,81 @@
+name: performance
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  benchmark:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: $/.github/actions/setup
+      - name: Update PR baseline
+        run: |
+          swift package --allow-writing-to-directory .benchmarkBaselines/ \
+            benchmark baseline update pull_request --no-progress --quiet
+      - name: Update main baseline
+        run: |
+          git checkout main
+
+          swift package --allow-writing-to-directory .benchmarkBaselines/ \
+            benchmark baseline update main --no-progress --quiet
+      - name: Compare benchmarks
+        id: compare
+        run: |
+          git checkout -
+
+          swift package benchmark baseline compare main pull_request \
+            --format markdown \
+            --no-progress \
+            --quiet > benchmark-compare.md
+
+          cat benchmark-compare.md >> "$GITHUB_STEP_SUMMARY"
+
+          {
+            echo "report<<EOF"
+            cat benchmark-compare.md
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+      - name: Check regression
+        id: check
+        shell: bash
+        run: |
+          set +e
+
+          swift package benchmark baseline check main pull_request \
+            --format markdown > benchmark-check.md
+
+          cat benchmark-check.md >> "$GITHUB_STEP_SUMMARY"
+
+          {
+            echo "report<<EOF"
+            cat benchmark-check.md
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+          exit 0
+      - name: Comment on PR
+        uses: thollander/actions-comment-pull-request@v2.5.0
+        with:
+          comment_tag: performance-report
+          message: |
+            ## Performance comparison
+
+            ${{ steps.check.outputs.report }}
+
+            ${{ steps.compare.outputs.report }}
+
+            [Benchmark workflow](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})
