@@ -3,7 +3,7 @@ import XCTest
 @testable import FormaDecoder
 
 /// A record decoded by the nested-record benchmark.
-private struct BenchmarkRecord: Decodable {
+private struct BenchmarkRecord: FormaDecoder::Decodable, Swift::Decodable {
     let id: Int
     let name: String
     let isActive: Bool
@@ -39,6 +39,10 @@ private struct BenchmarkRecord: Decodable {
 }
 
 /// Performance benchmarks for `JSONDecoder`.
+///
+/// Each benchmark has a `testFoundation...` counterpart that decodes the same
+/// fixture with Foundation's `JSONDecoder`, so the two implementations can be
+/// compared directly.
 ///
 /// Run only these benchmarks with:
 ///
@@ -123,6 +127,57 @@ final class JSONDecoderPerformanceTests: XCTestCase {
 
         measure {
             decodedCount = (try! FormaDecoder.JSONDecoder().decode([String].self, from: data)).count
+        }
+
+        XCTAssertEqual(decodedCount, Self.stringElementCount)
+    }
+
+    // MARK: - Foundation baseline
+
+    func testFoundationDecodeIntArray() {
+        let data = Self.intArrayData
+        var decodedCount = 0
+
+        measure {
+            decodedCount = (try! Foundation.JSONDecoder().decode([Int].self, from: data)).count
+        }
+
+        XCTAssertEqual(decodedCount, Self.intArrayElementCount)
+    }
+
+    func testFoundationDecodeIntDictionary() {
+        let data = Self.intDictionaryData
+        var decodedCount = 0
+
+        measure {
+            decodedCount = (try! Foundation.JSONDecoder().decode([String: Int].self, from: data)).values.count
+        }
+
+        XCTAssertEqual(decodedCount, Self.dictionaryElementCount)
+    }
+
+    func testFoundationDecodeNestedRecords() {
+        let data = Self.recordArrayData
+        var decodedCount = 0
+
+        // Keep the iteration count in sync with `testDecodeNestedRecords` so the
+        // measurements stay comparable.
+        let options = XCTMeasureOptions()
+        options.iterationCount = 5
+
+        measure(options: options) {
+            decodedCount = (try! Foundation.JSONDecoder().decode([BenchmarkRecord].self, from: data)).count
+        }
+
+        XCTAssertEqual(decodedCount, Self.recordCount)
+    }
+
+    func testFoundationDecodeEscapedStrings() {
+        let data = Self.stringArrayData
+        var decodedCount = 0
+
+        measure {
+            decodedCount = (try! Foundation.JSONDecoder().decode([String].self, from: data)).count
         }
 
         XCTAssertEqual(decodedCount, Self.stringElementCount)

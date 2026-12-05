@@ -19,19 +19,23 @@ extension JSONReader {
     mutating func parseBool() throws(JSONError) -> Bool {
         let start = cursor
 
-        let pattern: [Unicode.Scalar: (StaticString, Bool)] = [
-            ._t: ("rue", true),
-            ._f: ("alse", false),
-        ]
-
         do throws(JSONError) {
             guard let scalar = source[scalar: cursor] else {
                 throw .brokenJSON(at: source.location(at: cursor))
             }
-            if let (rest, result) = pattern[scalar] {
+            switch scalar {
+            case ._t:
                 cursor.increment(by: scalar.utf8.count)
-                try consumeExpectedString(rest, from: start)
-                return result
+                try consumeExpectedString("rue", from: start)
+                return true
+
+            case ._f:
+                cursor.increment(by: scalar.utf8.count)
+                try consumeExpectedString("alse", from: start)
+                return false
+
+            default:
+                break
             }
         } catch {
             cursor = start

@@ -14,7 +14,7 @@ extension Range<Cursor> {
 
 extension JSONReader {
     enum StringResult {
-        case range(Range<Cursor>)
+        case range(Range<Cursor>, hasEscapes: Bool)
         case ranges(RangeSet<Cursor>)
     }
 
@@ -50,16 +50,21 @@ extension JSONReader {
     mutating func parseIdentifier() throws(JSONError) -> StringResult {
         let start = cursor
         do throws(JSONError) {
+            var hasEscapes: Bool
             do {
                 guard let ch = source[scalar: cursor] else {
                     throw .brokenJSON(at: source.location(at: cursor))
                 }
+                hasEscapes = ch == ._backSlash
                 guard try _consumeIdentifierStart(ch) else {
                     throw .brokenJSON(at: source.location(at: cursor))
                 }
             }
 
             while let ch = source[scalar: cursor] {
+                if ch == ._backSlash {
+                    hasEscapes = true
+                }
                 guard try _consumeIdentifierPart(ch) else {
                     break
                 }
@@ -69,7 +74,7 @@ extension JSONReader {
                 throw .brokenJSON(at: source.location(at: cursor))
             }
 
-            return .range(start..<cursor)
+            return .range(start..<cursor, hasEscapes: hasEscapes)
 
         } catch {
             cursor = start
@@ -148,25 +153,30 @@ extension JSONReader {
 
 extension JSONReader {
     private mutating func _parseString(quoteSign: Unicode.Scalar, start: Cursor) throws(JSONError) -> StringResult {
-        var ranges: [Range<Cursor>] = []
+        // Strings without line continuations stay a single range. Only
+        // allocate the piece list once a continuation actually splits it.
+        var ranges: [Range<Cursor>]?
+        var hasEscapes = false
         var open = cursor
 
         while let scalar = source[scalar: cursor] {
             if scalar == quoteSign {
-                ranges.append(open..<cursor)
+                let content = open..<cursor
                 cursor.increment(by: scalar.utf8.count)
 
                 if !source.isTokenBoundary(at: cursor) {
                     throw .brokenJSON(at: source.location(at: cursor))
                 }
 
-                if ranges.count == 1 {
-                    return .range(ranges[0])
+                if var ranges {
+                    ranges.append(content)
+                    return .ranges(.init(ranges))
                 }
-                return .ranges(.init(ranges))
+                return .range(content, hasEscapes: hasEscapes)
             }
 
             if scalar == ._backSlash {
+                hasEscapes = true
                 let escapeStart = cursor
                 cursor.increment(by: scalar.utf8.count)
 
@@ -177,7 +187,10 @@ extension JSONReader {
                 let continuationLength = source.lengthForLineTerminator(escaped, at: cursor) ?? 0
                 if continuationLength > 0 {
                     cursor.increment(by: continuationLength)
-                    ranges.append(open..<escapeStart)
+                    if ranges == nil {
+                        ranges = []
+                    }
+                    ranges?.append(open..<escapeStart)
                     open = cursor
                 } else {
                     try _consumeEscapeSequence(escaped)
@@ -277,10 +290,9 @@ extension JSONReader {
     /// Returns the unescaped contents of a string-like token.
     private func _decodedValue(of result: StringResult) throws(JSONError) -> String {
         switch result {
-        case .range(let range):
+        case .range(let range, let hasEscapes):
             // Strings without escapes are already in their decoded form.
-            // Identifiers can contain `\uXXXX` escapes and need decoding.
-            if !source.contains(._backSlash, in: range) {
+            if !hasEscapes {
                 return source.withTemporaryString(in: range) { $0 }
             }
             var bytes: [UInt8] = []
