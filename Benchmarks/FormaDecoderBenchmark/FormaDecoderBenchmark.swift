@@ -85,4 +85,38 @@ let benchmarks: @Sendable () -> Void = {
             blackHole(result)
         }
     }
+
+    do {
+        func fixture() throws -> Data {
+            guard
+                let url = Bundle.module.url(
+                    forResource: "openapi.oas",
+                    withExtension: "json",
+                    subdirectory: "Fixtures",
+                )
+            else {
+                return Data()
+            }
+            return try Data(contentsOf: url)
+        }
+
+        let fixture = try fixture()
+
+        Benchmark("FormaDecoder OpenAPIDocument") { benchmark in
+            for _ in benchmark.scaledIterations {
+                let result = try! FormaDecoder::JSONDecoder().decode(OpenAPIDocument.self, from: fixture)
+                blackHole(result)
+            }
+        }
+
+        Benchmark("Foundation OpenAPIDocument") { benchmark in
+            for _ in benchmark.scaledIterations {
+                let result = try! Foundation::JSONDecoder().decode(OpenAPIDocument.self, from: fixture)
+                blackHole(result)
+            }
+        }
+
+    } catch {
+        print("\(error)", to: &stderr)
+    }
 }

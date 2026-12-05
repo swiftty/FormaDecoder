@@ -22,6 +22,31 @@ jobs:
         with:
           fetch-depth: 0
       - uses: $/.github/actions/setup
+      - name: Check openapi spec
+        id: cache
+        uses: actions/cache@v6.1.0
+        with:
+          path: |
+            tmp/openapi.oas.json
+          key: aopenapi.oas.json-${{ hashFiles('Benchmarks/FormaDecoderBenchmark/Internal/OpenAPIDocument/OpenAPIDocument.swift') }}
+      - name: Download openapi spec
+        if: steps.cache.outputs.cache-hit != 'true'
+        id: openapi_spec
+        run: |
+          mkdir tmp
+          cd tmp
+          curl "https://developer.apple.com/sample-code/app-store-connect/app-store-connect-openapi-specification.zip" -o app-store-connect-openapi-specification.zip
+          unzip app-store-connect-openapi-specification.zip
+          mv *.json openapi.oas.json
+          API_VERSION=$(cat openapi.oas.json | jq -r .info.version)
+          echo $API_VERSION
+          echo "api_version=$API_VERSION" >> $GITHUB_OUTPUT
+
+          cd ..
+      - name: Replace openapi spec
+        run: |
+          rm -rf Benchmarks/FormaDecoderBenchmark/Fixtures/openapi.oas.json
+          cp tmp/openapi.oas.json Benchmarks/FormaDecoderBenchmark/Fixtures/openapi.oas.json
       - name: Update PR baseline
         run: |
           swift package --allow-writing-to-directory .benchmarkBaselines/ \
